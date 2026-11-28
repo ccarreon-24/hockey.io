@@ -194,40 +194,24 @@ defmodule Hockey.GameServer do
   defp mark_disconnected_by_id(state, id, monitor) do
     slot = state.slots[id]
 
-    cond do
-      is_nil(slot) or slot.monitor != monitor ->
+    if is_nil(slot) or slot.monitor != monitor do
+      state
+    else
+      if monitor, do: Process.demonitor(monitor, [:flush])
+      DynamicSupervisor.terminate_child(Hockey.PlayerSupervisor, slot.player_pid)
+
+      next_state = %{
         state
+        | slots: Map.delete(state.slots, id),
+          monitors: Map.delete(state.monitors, monitor),
+          game: Game.remove_player(state.game, id)
+      }
 
-      state.game.phase == :waiting ->
-        if monitor, do: Process.demonitor(monitor, [:flush])
-        DynamicSupervisor.terminate_child(Hockey.PlayerSupervisor, slot.player_pid)
-
-        next_state = %{
-          state
-          | slots: Map.delete(state.slots, id),
-            monitors: Map.delete(state.monitors, monitor),
-            game: Game.remove_player(state.game, id)
-        }
-
-        broadcast(next_state)
-        next_state
-
-      true ->
-        if monitor, do: Process.demonitor(monitor, [:flush])
-        PlayerServer.detach(slot.player_pid)
-        updated_slot = %{slot | socket_pid: nil, monitor: nil}
-
-        next_state = %{
-          state
-          | slots: Map.put(state.slots, id, updated_slot),
-            monitors: Map.delete(state.monitors, monitor),
-            game: Game.set_connected(state.game, id, false)
-        }
-
-        broadcast(next_state)
-        next_state
+      broadcast(next_state)
+      next_state
     end
   end
+
 
   defp broadcast(state) do
     payload = state.game |> Game.public_state() |> Jason.encode!()

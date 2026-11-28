@@ -10,7 +10,7 @@
     connectionText: document.getElementById("connectionText"), overlay: document.getElementById("overlay"),
     overlayKicker: document.getElementById("overlayKicker"), overlayTitle: document.getElementById("overlayTitle"),
     overlayMessage: document.getElementById("overlayMessage"), waitingDots: document.getElementById("waitingDots"),
-    rematch: document.getElementById("rematchButton"), identityCard: document.getElementById("identityCard"),
+    rematch: document.getElementById("rematchButton"), reconnect: document.getElementById("reconnectButton"), identityCard: document.getElementById("identityCard"),
     identityText: document.getElementById("identityText"),
     pauseButton: document.getElementById("pauseButton"), pauseMenu: document.getElementById("pauseMenu"),
     closePause: document.getElementById("closePause"), disconnectButton: document.getElementById("disconnectButton"),
@@ -90,9 +90,14 @@
         const goalScore = `${game.score.blue}-${game.score.red}`;
         if (game.phase === "goal_pause" && goalScore !== lastGoalScore) {
           lastGoalScore = goalScore;
+          if (!backgroundMusic.paused) backgroundMusic.pause();
           goalSound.volume = volume;
           goalSound.currentTime = 0;
           goalSound.play().catch(() => {});
+          goalSound.onended = () => {
+            backgroundMusic.volume = volume;
+            backgroundMusic.play().catch(() => {});
+          };
         }
         updateUI();
       } else if (message.type === "error" && message.reason === "room_full") {
@@ -194,6 +199,14 @@
     sendInput();
   });
 
+  window.addEventListener("pagehide", () => {
+    intentionalDisconnect = true;
+    send({ type: "leave" });
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      socket.close(1000, "Tab closed");
+    }
+  });
+
   ui.rematch.addEventListener("click", () => send({ type: "rematch" }));
   ui.pauseButton.addEventListener("click", () => { ui.pauseMenu.classList.add("visible"); ui.pauseMenu.setAttribute("aria-hidden", "false"); });
   ui.closePause.addEventListener("click", closePause);
@@ -212,13 +225,29 @@
     [kickSound, backgroundMusic, goalSound].forEach((audio) => { audio.volume = volume; });
     ui.volumeValue.textContent = `${ui.volume.value}%`;
   });
+  
+
   ui.disconnectButton.addEventListener("click", () => {
     intentionalDisconnect = true;
     clearTimeout(reconnectTimer);
+    sessionStorage.removeItem("neon_rink_token");
+    playerId = null; game = null; renderGame = null;
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
     ui.pauseMenu.classList.remove("visible");
-    showOverlay("DESCONECTADO", "Has salido de la partida", "Puedes volver a entrar cuando quieras.", false);
+    showOverlay("DESCONECTADO", "Has salido de la partida", "Puedes volver a entrar cuando quieras.", false, true);
   });
+
+  ui.reconnect.addEventListener("click", () => {
+    intentionalDisconnect = false;
+    connectionAttempts = 0;
+    game = null;
+    renderGame = null;
+    ui.reconnect.classList.add("hidden");
+    connect();
+  });
+
+
+
   ui.avatarFile.addEventListener("change", () => makeCompactAvatar(ui.avatarFile.files?.[0]));
   function closePause() { ui.pauseMenu.classList.remove("visible"); ui.pauseMenu.setAttribute("aria-hidden", "true"); }
 
@@ -272,16 +301,24 @@
     ui.playerList.innerHTML = rows.join("");
   }
 
-  function showOverlay(kicker, title, message, rematch) {
+
+  function showOverlay(kicker, title, message, rematch, canReconnect = false) {
     ui.overlayKicker.textContent = kicker;
     ui.overlayTitle.textContent = title;
     ui.overlayMessage.textContent = message;
     ui.overlay.classList.add("visible");
     ui.rematch.classList.toggle("hidden", !rematch);
-    ui.waitingDots.classList.toggle("hidden", rematch || kicker === "¡GOL!");
+    ui.reconnect.classList.toggle("hidden", !canReconnect);
+    ui.waitingDots.classList.toggle("hidden", rematch || canReconnect || kicker === "¡GOL!");
   }
 
-  function hideOverlay() { ui.overlay.classList.remove("visible"); }
+  function hideOverlay() {
+    ui.overlay.classList.remove("visible");
+    ui.reconnect.classList.add("hidden");
+  }
+
+
+
   function fillWaitingDots(count) {
     [...ui.waitingDots.children].forEach((dot, index) => dot.classList.toggle("filled", index < count));
   }
