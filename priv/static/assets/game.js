@@ -276,7 +276,7 @@
         fillWaitingDots(game.connected_count);
         break;
       case "goal_pause":
-        showOverlay("¡GOL!", game.last_goal === "blue" ? "Punto para el azul" : "Punto para el rojo", "Recolocando a los jugadores…", false);
+        showOverlay("", "GOLL", "", false);
         break;
       case "finished": {
         const title = game.winner === "draw" ? "Empate" : `Gana el equipo ${game.winner === "blue" ? "azul" : "rojo"}`;
