@@ -49,7 +49,6 @@ defmodule Hockey.Game do
     |> maybe_start()
   end
 
-
   def remove_player(game, id) do
     next =
       game
@@ -58,12 +57,26 @@ defmodule Hockey.Game do
       |> update_in([:connected], &Map.delete(&1, id))
       |> update_in([:kick_cooldowns], &Map.delete(&1, id))
 
-    if all_connected?(next) do
-      next
-    else
-      %{next | phase: :waiting}
+    cond do
+      map_size(next.players) == 0 ->
+        new()
+
+      all_connected?(next) ->
+        next
+
+      true ->
+        %{
+          next
+          | phase: :waiting,
+            score: %{blue: 0, red: 0},
+            time_left: @match_seconds,
+            goal_pause: 0.0,
+            last_goal: nil,
+            winner: nil
+        }
     end
   end
+
 
   def set_connected(game, id, connected?) do
     next = put_in(game, [:connected, id], connected?)
