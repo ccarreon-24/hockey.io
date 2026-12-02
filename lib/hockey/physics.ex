@@ -18,13 +18,16 @@ defmodule Hockey.Physics do
   @kick_speed 720.0
   @kick_range 30.0
   @restitution 0.28
+  @corner_radius 75.0
+
 
   def dimensions, do: %{width: @width, height: @height, wall: @wall}
 
-  def spawn_position(1), do: {260.0, 235.0}
-  def spawn_position(2), do: {740.0, 235.0}
-  def spawn_position(3), do: {260.0, 365.0}
-  def spawn_position(4), do: {740.0, 365.0}
+  def spawn_position(1), do: {250.0, 180.0}
+  def spawn_position(2), do: {750.0, 180.0}
+  def spawn_position(3), do: {250.0, 420.0}
+  def spawn_position(4), do: {750.0, 420.0}
+
 
   def step(game, dt) when is_number(dt) and dt > 0 do
     players =
@@ -71,6 +74,7 @@ defmodule Hockey.Physics do
     %{game | players: players, puck: %{pos: {@width / 2, @height / 2}, vel: {0.0, 0.0}}}
   end
 
+
   defp move_players(players, inputs, dt) do
     Map.new(players, fn {id, player} ->
       input = Map.get(inputs, id, %{})
@@ -86,13 +90,18 @@ defmodule Hockey.Physics do
 
       {next_x, next_y} = add(player.pos, scale(velocity, dt))
 
-      position =
+      rect_pos =
         {clamp(next_x, @wall + @player_radius, @width - @wall - @player_radius),
          clamp(next_y, @wall + @player_radius, @height - @wall - @player_radius)}
 
-      {id, %{player | pos: position, vel: velocity}}
+      {position, final_vel} = collide_rounded_corner(rect_pos, velocity, @player_radius, 0.0)
+
+      {id, %{player | pos: position, vel: final_vel}}
     end)
   end
+
+
+
 
   defp move_puck(puck, dt) do
     velocity = scale(puck.vel, :math.pow(@puck_drag, dt * 60.0))
@@ -221,7 +230,53 @@ defmodule Hockey.Physics do
           {y, vy}
       end
 
-    %{puck | pos: {x, y}, vel: {vx, vy}}
+    {pos, vel} = collide_rounded_corner({x, y}, {vx, vy}, @puck_radius, @restitution)
+    %{puck | pos: pos, vel: vel}
+  end
+
+
+  defp collide_rounded_corner({x, y}, {vx, vy}, radius, restitution) do
+    left_arc = @wall + @corner_radius
+    right_arc = @width - @wall - @corner_radius
+    top_arc = @wall + @corner_radius
+    bottom_arc = @height - @wall - @corner_radius
+
+    corner =
+      cond do
+        x < left_arc and y < top_arc -> {left_arc, top_arc}
+        x > right_arc and y < top_arc -> {right_arc, top_arc}
+        x < left_arc and y > bottom_arc -> {left_arc, bottom_arc}
+        x > right_arc and y > bottom_arc -> {right_arc, bottom_arc}
+        true -> nil
+      end
+
+    case corner do
+      nil ->
+        {{x, y}, {vx, vy}}
+
+      {cx, cy} ->
+        dx = x - cx
+        dy = y - cy
+        dist = :math.sqrt(dx * dx + dy * dy)
+        max_dist = @corner_radius - radius
+
+        if dist > max_dist do
+          {nx, ny} = if dist < 0.0001, do: {1.0, 0.0}, else: {dx / dist, dy / dist}
+          clamped_pos = {cx + nx * max_dist, cy + ny * max_dist}
+          vn = vx * nx + vy * ny
+
+          new_vel =
+            if vn > 0 do
+              {vx - (1.0 + restitution) * vn * nx, vy - (1.0 + restitution) * vn * ny}
+            else
+              {vx, vy}
+            end
+
+          {clamped_pos, new_vel}
+        else
+          {{x, y}, {vx, vy}}
+        end
+    end
   end
 
   defp bool(true), do: 1.0

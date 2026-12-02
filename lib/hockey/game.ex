@@ -49,13 +49,20 @@ defmodule Hockey.Game do
     |> maybe_start()
   end
 
+
   def remove_player(game, id) do
-    game
-    |> update_in([:players], &Map.delete(&1, id))
-    |> update_in([:inputs], &Map.delete(&1, id))
-    |> update_in([:connected], &Map.delete(&1, id))
-    |> update_in([:kick_cooldowns], &Map.delete(&1, id))
-    |> Map.put(:phase, :waiting)
+    next =
+      game
+      |> update_in([:players], &Map.delete(&1, id))
+      |> update_in([:inputs], &Map.delete(&1, id))
+      |> update_in([:connected], &Map.delete(&1, id))
+      |> update_in([:kick_cooldowns], &Map.delete(&1, id))
+
+    if all_connected?(next) do
+      next
+    else
+      %{next | phase: :waiting}
+    end
   end
 
   def set_connected(game, id, connected?) do
@@ -174,13 +181,16 @@ defmodule Hockey.Game do
     }
   end
 
-  defp maybe_start(game) do
+  defp maybe_start(%{phase: :waiting} = game) do
     if ready_to_start?(game) do
       %{game | phase: :playing} |> Physics.reset_objects()
     else
       game
     end
   end
+
+  defp maybe_start(game), do: game
+
 
   defp all_connected?(game) do
     map_size(game.players) >= 2 and Enum.any?(game.players, fn {id, _} -> rem(id, 2) == 1 end) and

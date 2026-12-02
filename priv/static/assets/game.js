@@ -31,8 +31,6 @@
   const avatarImages = new Map();
   let volume = Number(localStorage.getItem("neon_rink_volume") || 60) / 100;
   let lastGoalScore = null;
-  const puckImage = new Image();
-  puckImage.src = "/assets/puck.png";
   const kickSound = new Audio("/assets/audio/kick.mp3");
   const backgroundMusic = new Audio("/assets/audio/background.mp3");
   const goalSound = new Audio("/assets/audio/goal.mp3");
@@ -133,12 +131,18 @@
 
   function cachePlayerAvatars(players) {
     Object.values(players || {}).forEach((player) => {
-      if (!player.avatar || avatarImages.get(player.id)?.src === player.avatar) return;
+      if (!player.avatar) {
+        avatarImages.delete(player.id);
+        return;
+      }
+      if (avatarImages.get(player.id)?.src === player.avatar) return;
       const image = new Image();
       image.onload = () => avatarImages.set(player.id, image);
       image.src = player.avatar;
     });
   }
+
+
 
   function makeCompactAvatar(file) {
     if (!file || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) return;
@@ -276,7 +280,7 @@
         showOverlay("", "PAUSA", "", false);
         break;
       case "goal_pause":
-        showOverlay("", "GOOOOOL", "", false);
+        showOverlay("", "GOOOL!", "", false);
         break;
       case "finished": {
         const title = game.winner === "draw" ? "EMPATE" : (game.winner === "blue" ? "GANA AZUL" : "GANA ROJO");
@@ -311,7 +315,7 @@
     ui.overlay.classList.add("visible");
     ui.rematch.classList.toggle("hidden", !rematch);
     ui.reconnect.classList.toggle("hidden", !canReconnect);
-    ui.waitingDots.classList.toggle("hidden", rematch || canReconnect || title === "GOOOOOL");
+    ui.waitingDots.classList.toggle("hidden", rematch || canReconnect || title === "GOOOL!");
   }
 
   function hideOverlay() {
@@ -325,16 +329,28 @@
     [...ui.waitingDots.children].forEach((dot, index) => dot.classList.toggle("filled", index < count));
   }
 
+
   function interpolate() {
     if (!game || !renderGame) return;
+
+    for (const id of Object.keys(renderGame.players)) {
+      if (!game.players[id]) {
+        delete renderGame.players[id];
+        avatarImages.delete(Number(id));
+      }
+    }
+
     for (const [id, target] of Object.entries(game.players)) {
       if (!renderGame.players[id]) renderGame.players[id] = { ...target };
       renderGame.players[id].x += (target.x - renderGame.players[id].x) * 0.32;
       renderGame.players[id].y += (target.y - renderGame.players[id].y) * 0.32;
     }
+
     renderGame.puck.x += (game.puck.x - renderGame.puck.x) * 0.38;
     renderGame.puck.y += (game.puck.y - renderGame.puck.y) * 0.38;
   }
+
+
 
   function draw() {
     requestAnimationFrame(draw);
@@ -345,37 +361,174 @@
     drawPuck(renderGame.puck);
   }
 
+
   function drawRink() {
+    ctx.fillStyle = "#0b1e29";
+    ctx.fillRect(0, 0, 1000, 600);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(24, 24, 952, 552, 75);
+    ctx.clip();
+
     const g = ctx.createLinearGradient(0, 0, 1000, 600);
-    g.addColorStop(0, "#dff5f0"); g.addColorStop(.5, "#cce9e7"); g.addColorStop(1, "#dcf1ec");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 600);
-    ctx.save(); ctx.globalAlpha = .11; ctx.strokeStyle = "#39717d"; ctx.lineWidth = 1;
-    for (let x = -600; x < 1200; x += 46) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 600, 600); ctx.stroke(); }
+    g.addColorStop(0, "#dff5f0");
+    g.addColorStop(0.5, "#cce9e7");
+    g.addColorStop(1, "#dcf1ec");
+    ctx.fillStyle = g;
+    ctx.fillRect(24, 24, 952, 552);
+
+    ctx.save();
+    ctx.globalAlpha = 0.11;
+    ctx.strokeStyle = "#39717d";
+    ctx.lineWidth = 1;
+    for (let x = -600; x < 1200; x += 46) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 600, 600);
+      ctx.stroke();
+    }
     ctx.restore();
 
-    ctx.fillStyle = "rgba(15, 69, 80, .08)"; ctx.fillRect(0, 0, 24, 600); ctx.fillRect(976, 0, 24, 600);
-    ctx.strokeStyle = "#568b92"; ctx.lineWidth = 5; ctx.strokeRect(24, 24, 952, 552);
-    ctx.strokeStyle = "rgba(13, 110, 149, .55)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(334, 25); ctx.lineTo(334, 575); ctx.moveTo(666, 25); ctx.lineTo(666, 575); ctx.stroke();
-    ctx.strokeStyle = "rgba(213, 39, 69, .7)"; ctx.beginPath(); ctx.moveTo(500, 25); ctx.lineTo(500, 575); ctx.stroke();
-    ctx.beginPath(); ctx.arc(500, 300, 72, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = "rgba(213, 39, 69, .7)"; ctx.beginPath(); ctx.arc(500, 300, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(13, 110, 149, .55)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(334, 25);
+    ctx.lineTo(334, 575);
+    ctx.moveTo(666, 25);
+    ctx.lineTo(666, 575);
+    ctx.stroke();
 
-    drawFaceoff(250, 180); drawFaceoff(250, 420); drawFaceoff(750, 180); drawFaceoff(750, 420);
-    drawGoal(0, 210, false); drawGoal(1000, 210, true);
+    ctx.strokeStyle = "rgba(213, 39, 69, .7)";
+    ctx.beginPath();
+    ctx.moveTo(500, 25);
+    ctx.lineTo(500, 575);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(500, 300, 72, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(213, 39, 69, .7)";
+    ctx.beginPath();
+    ctx.arc(500, 300, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawFaceoff(250, 180);
+    drawFaceoff(250, 420);
+    drawFaceoff(750, 180);
+    drawFaceoff(750, 420);
+    ctx.restore();
+
+    ctx.strokeStyle = "#568b92";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(24, 24, 952, 552, 75);
+    ctx.stroke();
+
+    drawGoal(0, 210, false);
+    drawGoal(1000, 210, true);
   }
+
+
+
 
   function drawFaceoff(x, y) {
     ctx.strokeStyle = "rgba(213, 39, 69, .35)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 44, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = "rgba(213, 39, 69, .45)"; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
   }
 
-  function drawGoal(x, y, right) {
-    ctx.save(); ctx.strokeStyle = "#e33a50"; ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 6;
-    const start = right ? x - 1 : x - 54; ctx.beginPath(); ctx.rect(start, y, 55, 180); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha = .26; ctx.lineWidth = 1;
-    for (let yy = y + 12; yy < y + 180; yy += 12) { ctx.beginPath(); ctx.moveTo(start, yy); ctx.lineTo(start + 55, yy); ctx.stroke(); }
+  function drawCrease(x, y, right) {
+    const color = right ? "rgba(255, 70, 100, 0.14)" : "rgba(24, 168, 255, 0.14)";
+    const border = right ? "rgba(255, 70, 100, 0.45)" : "rgba(24, 168, 255, 0.45)";
+    const startAngle = right ? Math.PI * 0.5 : -Math.PI * 0.5;
+    const endAngle = right ? Math.PI * 1.5 : Math.PI * 0.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 78, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 3;
+    ctx.stroke();
     ctx.restore();
   }
+
+  function drawGoal(x, y, right) {
+    const depth = 22;
+    const height = 180;
+    const goalLineX = right ? 976 : 24;
+    const boxX = right ? goalLineX : goalLineX - depth;
+    const teamColor = right ? "#ff4664" : "#18a8ff";
+    const radii = right ? [0, 10, 10, 0] : [10, 0, 0, 10];
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.roundRect(boxX, y, depth, height, radii);
+    ctx.fillStyle = "#132936";
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = "rgba(216, 241, 237, 0.28)";
+    ctx.lineWidth = 1.2;
+    const step = 9;
+    for (let d = -height; d < depth + height; d += step) {
+      ctx.beginPath();
+      ctx.moveTo(boxX + d, y);
+      ctx.lineTo(boxX + d - height, y + height);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(boxX + d - height, y);
+      ctx.lineTo(boxX + d, y + height);
+      ctx.stroke();
+    }
+
+    const shade = ctx.createLinearGradient(
+      right ? goalLineX : boxX,
+      0,
+      right ? boxX + depth : goalLineX,
+      0
+    );
+    shade.addColorStop(right ? 0 : 1, "rgba(0, 0, 0, 0.35)");
+    shade.addColorStop(right ? 1 : 0, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(boxX, y, depth, height);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.roundRect(boxX, y, depth, height, radii);
+    ctx.strokeStyle = "#d8f1ed";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(goalLineX, y + 4);
+    ctx.lineTo(goalLineX, y + height - 4);
+    ctx.stroke();
+    ctx.restore();
+
+    [y, y + height].forEach((postY) => {
+      ctx.beginPath();
+      ctx.arc(goalLineX, postY, 5, 0, Math.PI * 2);
+      ctx.fillStyle = teamColor;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  }
+
+
+
 
   function drawPlayer(player) {
     const color = player.team === "blue" ? "#119eef" : "#ef3659";
@@ -398,16 +551,34 @@
     ctx.restore();
   }
 
+  
   function drawPuck(puck) {
-    ctx.save(); ctx.translate(puck.x, puck.y); ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 5;
-    if (puckImage.complete && puckImage.naturalWidth) {
-      ctx.shadowBlur = 0; ctx.drawImage(puckImage, -19, -19, 38, 38);
-    } else {
-      ctx.fillStyle = "#111b20"; ctx.beginPath(); ctx.ellipse(0, 0, 16, 14, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.fillStyle = "#37454b"; ctx.beginPath(); ctx.ellipse(-3, -4, 6, 3, -.2, 0, Math.PI * 2); ctx.fill();
-    }
+    ctx.save();
+    ctx.translate(puck.x, puck.y);
+    ctx.shadowColor = "rgba(0, 0, 0, .45)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+
+    ctx.fillStyle = "#1f2428";
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "#3d454c";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, .14)";
+    ctx.beginPath();
+    ctx.arc(-4, -5, 5, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.restore();
   }
+
+
 
   connect();
   draw();
