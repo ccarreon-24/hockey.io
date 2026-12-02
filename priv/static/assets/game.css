@@ -169,3 +169,18 @@ footer { display: flex; justify-content: space-between; gap: 20px; margin-top: 1
 .pause-actions .primary-button { margin:0; }
 .danger-button { color:#ff8294; border-color:rgba(255,70,100,.35); margin-left:auto; }
 .player-name-tag { font:800 15px system-ui; fill:#07121b; stroke:#d8f1ed; stroke-width:3px; paint-order:stroke; text-anchor:middle; }
+
+.connection-badge,
+.identity-card,
+.empty-slot,
+.overlay-kicker,
+#overlayMessage,
+#waitingDots,
+.pause-card > p,
+footer {
+  display: none !important;
+}
+
+.game-layout {
+  grid-template-columns: 180px minmax(0, 1000px) !important;
+}

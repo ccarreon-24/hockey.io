@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#07121b" />
     <title>Neon Rink — Hockey 2D</title>
-    <link rel="stylesheet" href="/assets/game.css" />
+    <link rel="stylesheet" href="/assets/game.css?v=4" />
   </head>
   <body>
     <main class="app-shell">
@@ -14,7 +14,6 @@
           <span class="brand-mark" aria-hidden="true">NR</span>
           <div>
             <h1>NEON RINK</h1>
-            <p>Hockey 2 vs 2 · también desde 1 vs 1</p>
           </div>
         </div>
 
@@ -47,7 +46,7 @@
             <div class="overlay-card">
               <span id="overlayKicker" class="overlay-kicker">PREPARANDO LA PISTA</span>
               <h2 id="overlayTitle">Conectando…</h2>
-              <p id="overlayMessage">Estableciendo conexión con el servidor.</p>
+              <p id="overlayMessage"></p>
               <div id="waitingDots" class="waiting-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
               <button id="rematchButton" class="primary-button hidden" type="button">JUGAR DE NUEVO</button>
               <button id="reconnectButton" class="primary-button hidden" type="button">Volver a entrar</button>
@@ -57,16 +56,12 @@
 
       </section>
 
-      <footer>
-        <span>Servidor autoritativo Elixir/OTP</span>
-        <span>La partida se pausa si alguien pierde conexión</span>
-      </footer>
+     
     </main>
     <div id="pauseMenu" class="pause-menu" aria-hidden="true">
       <div class="pause-card">
         <span class="overlay-kicker">NEON RINK / OPCIONES</span>
         <h2>Menú de partida</h2>
-        <p>Este panel no detiene ni reinicia la partida.</p>
         <label class="menu-label" for="playerName">Tu nombre</label>
         <input id="playerName" maxlength="18" placeholder="Tu nombre" />
         <label class="menu-label" for="avatarFile">Imagen de tu bolita</label>
@@ -80,6 +75,6 @@
         </div>
       </div>
     </div>
-    <script src="/assets/game.js" defer></script>
+    <script src="/assets/game.js?v=4" defer></script>
   </body>
 </html>

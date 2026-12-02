@@ -266,24 +266,26 @@
       ui.identityText.textContent = me ? `${me.team === "blue" ? "Equipo azul" : "Equipo rojo"} · jugador ${me.number}` : "Reconectando";
     }
 
+
+
     switch (game.phase) {
       case "waiting":
-        showOverlay("ESPERANDO JUGADORES", `${game.connected_count} de 4 conectados`, "La partida comienza automáticamente con al menos dos jugadores, uno por equipo.", false);
-        fillWaitingDots(game.connected_count);
+        showOverlay("", `${game.connected_count} / 4`, "", false);
         break;
       case "paused":
-        showOverlay("PARTIDA EN PAUSA", "Falta un jugador", "El cronómetro está detenido. Continuaremos automáticamente cuando recupere la conexión.", false);
-        fillWaitingDots(game.connected_count);
+        showOverlay("", "PAUSA", "", false);
         break;
       case "goal_pause":
-        showOverlay("", "GOLL", "", false);
+        showOverlay("", "GOOOOOL", "", false);
         break;
       case "finished": {
-        const title = game.winner === "draw" ? "Empate" : `Gana el equipo ${game.winner === "blue" ? "azul" : "rojo"}`;
-        showOverlay("FINAL DE LA PARTIDA", title, `Resultado: ${game.score.blue} — ${game.score.red}.`, true);
+        const title = game.winner === "draw" ? "EMPATE" : (game.winner === "blue" ? "GANA AZUL" : "GANA ROJO");
+        showOverlay("", title, "", true);
         break;
       }
-      case "playing": hideOverlay(); break;
+      case "playing":
+        hideOverlay();
+        break;
     }
   }
 
@@ -309,7 +311,7 @@
     ui.overlay.classList.add("visible");
     ui.rematch.classList.toggle("hidden", !rematch);
     ui.reconnect.classList.toggle("hidden", !canReconnect);
-    ui.waitingDots.classList.toggle("hidden", rematch || canReconnect || kicker === "¡GOL!");
+    ui.waitingDots.classList.toggle("hidden", rematch || canReconnect || title === "GOOOOOL");
   }
 
   function hideOverlay() {
