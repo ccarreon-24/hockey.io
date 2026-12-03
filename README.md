@@ -1,7 +1,7 @@
 # Neon Rink — hockey 2D multijugador en Elixir
 
 Videojuego 2 vs 2 con vista superior, física en tiempo real y servidor
-autoritativo. La partida empieza al conectarse cuatro jugadores, dura tres
+autoritativo. La partida puede empezar si al menos hay un jugador en cada equipo, dura tres
 minutos, se pausa si alguien pierde la conexión y permite iniciar una revancha
 al terminar.
 
